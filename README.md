@@ -41,3 +41,4 @@ python bot.py
 chmod +x run_test.sh
 ./run_test.sh
 ```
+Prueba SSH
