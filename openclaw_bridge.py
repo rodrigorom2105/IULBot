@@ -36,10 +36,6 @@ class OpenClawBridge:
         )
 
     @staticmethod
-    def build_session_key(user_id: str) -> str:
-        return f"discord-user-{user_id}"
-
-    @staticmethod
     def build_user_message(payload: Any) -> str:
         return (
             "[Discord]\n"
@@ -52,13 +48,11 @@ class OpenClawBridge:
         )
 
     def ask(self, payload: Any) -> dict[str, str]:
-        session_key = self.build_session_key(payload.user_id)
         user_message = self.build_user_message(payload)
 
         headers = {
             "Authorization": f"Bearer {self.config.gateway_token}",
             "Content-Type": "application/json",
-            "x-openclaw-session-key": session_key,
             "x-openclaw-message-channel": "discord",
         }
 
@@ -100,7 +94,7 @@ class OpenClawBridge:
             raise OpenClawBridgeError("OpenClaw respondió sin texto")
 
         return {
-            "session_key": session_key,
+            "session_key": f"discord-user-{payload.user_id}",
             "answer": answer,
         }
 

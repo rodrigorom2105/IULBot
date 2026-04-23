@@ -78,11 +78,13 @@ Ahora `POST /ask` hace el bridge real hacia OpenClaw usando el endpoint HTTP com
 
 - `POST /v1/chat/completions`
 
-Formato de sesión usado:
+Formato lógico de sesión usado por el backend:
 
 ```text
 discord-user-<user_id>
 ```
+
+Nota: el backend ya no fuerza `x-openclaw-session-key`. En su lugar envía `user=<user_id>` y deja que OpenClaw derive internamente la sesión dentro del agente correcto.
 
 ## Flujo
 
@@ -90,7 +92,7 @@ discord-user-<user_id>
 2. El backend construye `session_key`.
 3. El backend llama a `http://127.0.0.1:18789/v1/chat/completions`.
 4. Usa por defecto el agente dedicado `openclaw/discord-bot`.
-5. Pasa `x-openclaw-session-key` para mantener contexto por usuario.
+5. Envía `user=<user_id>` para mantener contexto por usuario sin romper el enrutamiento por agente.
 6. OpenClaw responde.
 7. El backend devuelve `answer` al bot.
 
