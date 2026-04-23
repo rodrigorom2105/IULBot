@@ -99,7 +99,7 @@ class OpenClawGatewayClient:
                 self._ready_error = OpenClawBridgeError("Gateway no envió nonce de conexión")
                 self._ready.set()
                 return
-            await self._send_connect(nonce)
+            asyncio.create_task(self._send_connect(nonce))
             return
 
         if event_name == "chat":
@@ -152,7 +152,6 @@ class OpenClawGatewayClient:
                     "token": self.config.gateway_token,
                 },
                 "role": "operator",
-                "scopes": ["operator.read", "operator.write", "operator.admin"],
             },
         }
         assert self.ws is not None
