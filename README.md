@@ -29,7 +29,7 @@ OPENCLAW_GATEWAY_HOST=127.0.0.1
 OPENCLAW_GATEWAY_PORT=18789
 OPENCLAW_HTTP_URL=http://127.0.0.1:18789
 OPENCLAW_GATEWAY_TOKEN=
-OPENCLAW_MODEL=openclaw/default
+OPENCLAW_MODEL=openclaw/discord-bot
 OPENCLAW_REQUEST_TIMEOUT_S=120
 ```
 
@@ -89,6 +89,20 @@ discord-guild-<guild_id>-channel-<channel_id>
 1. Discord envía POST al backend.
 2. El backend construye `session_key`.
 3. El backend llama a `http://127.0.0.1:18789/v1/chat/completions`.
-4. Pasa `x-openclaw-session-key` para mantener contexto por canal.
-5. OpenClaw responde.
-6. El backend devuelve `answer` al bot.
+4. Usa por defecto el agente dedicado `openclaw/discord-bot`.
+5. Pasa `x-openclaw-session-key` para mantener contexto por canal.
+6. OpenClaw responde.
+7. El backend devuelve `answer` al bot.
+
+## Agente dedicado
+
+Se creó un agente separado para Discord:
+
+- agent id: `discord-bot`
+- workspace: `/root/.openclaw/workspace-discord-bot`
+
+Ahí puedes personalizar su comportamiento con archivos como:
+- `IDENTITY.md`
+- `SOUL.md`
+- `USER.md`
+- `AGENTS.md`
