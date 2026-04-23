@@ -32,7 +32,7 @@ class OpenClawBridge:
             gateway_http_url=base_http_url,
             gateway_token=gateway_token,
             request_timeout_s=float(os.getenv("OPENCLAW_REQUEST_TIMEOUT_S", "120")),
-            model=os.getenv("OPENCLAW_MODEL", "openclaw/default"),
+            model=os.getenv("OPENCLAW_MODEL", "openclaw/discord-bot"),
         )
 
     @staticmethod
