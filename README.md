@@ -27,9 +27,10 @@ BACKEND_HOST=127.0.0.1
 BACKEND_PORT=8000
 OPENCLAW_GATEWAY_HOST=127.0.0.1
 OPENCLAW_GATEWAY_PORT=18789
-OPENCLAW_GATEWAY_URL=ws://127.0.0.1:18789
+OPENCLAW_HTTP_URL=http://127.0.0.1:18789
 OPENCLAW_GATEWAY_TOKEN=
-OPENCLAW_REQUEST_TIMEOUT_MS=120000
+OPENCLAW_MODEL=openclaw/default
+OPENCLAW_REQUEST_TIMEOUT_S=120
 ```
 
 `OPENCLAW_GATEWAY_TOKEN` debe coincidir con el token configurado en tu gateway local.
@@ -73,7 +74,9 @@ O con script:
 - `GET /health`
 - `POST /ask`
 
-Ahora `POST /ask` ya hace el bridge real hacia OpenClaw por WebSocket usando `chat.send` y una `session_key` estable por canal de Discord.
+Ahora `POST /ask` hace el bridge real hacia OpenClaw usando el endpoint HTTP compatible con OpenAI del Gateway:
+
+- `POST /v1/chat/completions`
 
 Formato de sesión usado:
 
@@ -85,7 +88,7 @@ discord-guild-<guild_id>-channel-<channel_id>
 
 1. Discord envía POST al backend.
 2. El backend construye `session_key`.
-3. El backend conecta al Gateway de OpenClaw.
-4. Envía `chat.send` con esa sesión.
-5. Espera el evento final `chat`.
-6. Devuelve `answer` al bot.
+3. El backend llama a `http://127.0.0.1:18789/v1/chat/completions`.
+4. Pasa `x-openclaw-session-key` para mantener contexto por canal.
+5. OpenClaw responde.
+6. El backend devuelve `answer` al bot.
