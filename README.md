@@ -7,8 +7,8 @@ Bot de Discord con conexión automática a voz y backend local en FastAPI.
 - `/join`
 - `/leave`
 - `/ask`
-- auto-join cuando un usuario entra a un canal de voz
-- auto-leave cuando el bot se queda solo en el canal
+- conexión manual con `/join`
+- desconexión manual con `/leave`
 - POST local del bot hacia el backend FastAPI
 
 ## Requisitos
