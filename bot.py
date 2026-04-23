@@ -85,7 +85,7 @@ async def ask(interaction: discord.Interaction, pregunta: str):
     }
 
     try:
-        async with httpx.AsyncClient(timeout=15.0) as http_client:
+        async with httpx.AsyncClient(timeout=180.0) as http_client:
             response = await http_client.post(f"{backend_base_url}/ask", json=payload)
             response.raise_for_status()
             data = response.json()
