@@ -36,8 +36,8 @@ class OpenClawBridge:
         )
 
     @staticmethod
-    def build_session_key(guild_id: str, channel_id: str) -> str:
-        return f"discord-guild-{guild_id}-channel-{channel_id}"
+    def build_session_key(user_id: str) -> str:
+        return f"discord-user-{user_id}"
 
     @staticmethod
     def build_user_message(payload: Any) -> str:
@@ -52,7 +52,7 @@ class OpenClawBridge:
         )
 
     def ask(self, payload: Any) -> dict[str, str]:
-        session_key = self.build_session_key(payload.guild_id, payload.channel_id)
+        session_key = self.build_session_key(payload.user_id)
         user_message = self.build_user_message(payload)
 
         headers = {
