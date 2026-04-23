@@ -56,6 +56,18 @@ Bot:
 python bot.py
 ```
 
+O con script:
+
+```bash
+./run.sh
+```
+
+## Detener
+
+```bash
+./stop.sh
+```
+
 ## Endpoint actual del backend
 
 - `GET /health`
