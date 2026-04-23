@@ -27,9 +27,11 @@ class OpenClawGatewayClient:
         self.config = config
         self.ws: WebSocketClientProtocol | None = None
         self._ready = asyncio.Event()
+        self._ready_error: Exception | None = None
         self._pending: dict[str, asyncio.Future[Any]] = {}
         self._chat_events: dict[str, asyncio.Queue[dict[str, Any]]] = {}
         self._receiver_task: asyncio.Task[Any] | None = None
+        self._connect_request_id: str | None = None
 
     async def __aenter__(self) -> "OpenClawGatewayClient":
         await self.connect()
@@ -46,6 +48,8 @@ class OpenClawGatewayClient:
         )
         self._receiver_task = asyncio.create_task(self._receiver())
         await asyncio.wait_for(self._ready.wait(), timeout=self.config.connect_timeout_s)
+        if self._ready_error:
+            raise self._ready_error
 
     async def close(self) -> None:
         if self._receiver_task:
@@ -59,6 +63,7 @@ class OpenClawGatewayClient:
             await self.ws.close()
             self.ws = None
         self._ready.clear()
+        self._ready_error = None
 
     async def _receiver(self) -> None:
         assert self.ws is not None
@@ -68,52 +73,62 @@ class OpenClawGatewayClient:
                 frame_type = data.get("type")
 
                 if frame_type == "event":
-                    event_name = data.get("event")
-                    if event_name == "connect.challenge":
-                        nonce = ((data.get("payload") or {}).get("nonce") or "").strip()
-                        if not nonce:
-                            raise OpenClawBridgeError("Gateway no envió nonce de conexión")
-                        await self._send_connect(nonce)
-                        continue
-
-                    if event_name == "chat":
-                        payload = data.get("payload") or {}
-                        run_id = payload.get("runId")
-                        if run_id and run_id in self._chat_events:
-                            await self._chat_events[run_id].put(payload)
-                        continue
-
+                    await self._handle_event(data)
                     continue
 
                 if frame_type == "res":
-                    request_id = data.get("id")
-                    future = self._pending.get(request_id)
-                    if not future:
-                        continue
-
-                    payload = data.get("payload") or {}
-                    if payload.get("status") == "accepted":
-                        continue
-
-                    self._pending.pop(request_id, None)
-                    if data.get("ok"):
-                        future.set_result(payload)
-                        if request_id == getattr(self, "_connect_request_id", None):
-                            self._ready.set()
-                    else:
-                        error = data.get("error") or {}
-                        future.set_exception(
-                            OpenClawBridgeError(error.get("message") or "Error desconocido del gateway")
-                        )
+                    self._handle_response(data)
+                    continue
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            if not self._ready.is_set():
+            if self._connect_request_id and not self._ready.is_set():
+                self._ready_error = exc
                 self._ready.set()
             for future in self._pending.values():
                 if not future.done():
                     future.set_exception(exc)
             raise
+
+    async def _handle_event(self, data: dict[str, Any]) -> None:
+        event_name = data.get("event")
+
+        if event_name == "connect.challenge":
+            nonce = ((data.get("payload") or {}).get("nonce") or "").strip()
+            if not nonce:
+                self._ready_error = OpenClawBridgeError("Gateway no envió nonce de conexión")
+                self._ready.set()
+                return
+            await self._send_connect(nonce)
+            return
+
+        if event_name == "chat":
+            payload = data.get("payload") or {}
+            run_id = payload.get("runId")
+            if run_id and run_id in self._chat_events:
+                await self._chat_events[run_id].put(payload)
+
+    def _handle_response(self, data: dict[str, Any]) -> None:
+        request_id = data.get("id")
+        future = self._pending.get(request_id)
+        if not future:
+            return
+
+        payload = data.get("payload") or {}
+        if payload.get("status") == "accepted":
+            return
+
+        self._pending.pop(request_id, None)
+        if data.get("ok"):
+            future.set_result(payload)
+            return
+
+        error = data.get("error") or {}
+        exc = OpenClawBridgeError(error.get("message") or "Error desconocido del gateway")
+        if request_id == self._connect_request_id and not self._ready.is_set():
+            self._ready_error = exc
+            self._ready.set()
+        future.set_exception(exc)
 
     async def _send_connect(self, nonce: str) -> None:
         self._connect_request_id = str(uuid.uuid4())
@@ -127,7 +142,7 @@ class OpenClawGatewayClient:
                 "minProtocol": 3,
                 "maxProtocol": 3,
                 "client": {
-                    "id": "discord-voice-backend",
+                    "id": "gateway-client",
                     "displayName": "Discord Voice Backend",
                     "version": "0.1.0",
                     "platform": "linux",
@@ -142,7 +157,13 @@ class OpenClawGatewayClient:
         }
         assert self.ws is not None
         await self.ws.send(json.dumps(frame))
-        await future
+
+        try:
+            await future
+            self._ready.set()
+        except Exception as exc:
+            self._ready_error = exc
+            self._ready.set()
 
     async def request(
         self,

@@ -42,6 +42,8 @@ def ask(payload: AskRequest) -> dict:
     except OpenClawBridgeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error interno del bridge: {exc}") from exc
 
 
