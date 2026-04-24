@@ -1,7 +1,8 @@
 # Secrets
 .env
+.env.*
 
-# Virtual env
+# Virtual environments
 .venv/
 venv/
 
@@ -11,7 +12,10 @@ __pycache__/
 *.pyo
 *.pyd
 
-# OS / editor
-.DS_Store
+# Editors / OS
 .vscode/
 .idea/
+.DS_Store
+
+*.log
+*.pid
